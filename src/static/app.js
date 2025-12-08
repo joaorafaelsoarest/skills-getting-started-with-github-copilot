@@ -20,9 +20,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const spotsLeft = details.max_participants - details.participants.length;
 
+
+        // Renderizar participantes sem marcadores e com ícone de exclusão
         const participantsList = details.participants.length > 0
-          ? `<ul class="participants-list">${details.participants.map(p => `<li>${p}</li>`).join('')}</ul>`
+          ? `<div class="participants-list">${details.participants.map(p => `
+              <span class="participant-item">
+                <span class="participant-email">${p}</span>
+                <span class="delete-participant" title="Remover" data-activity="${name}" data-email="${p}">&#128465;</span>
+              </span>`).join('')}</div>`
           : '<p class="no-participants"><em>No participants yet</em></p>';
+
 
         activityCard.innerHTML = `
           <h4>${name}</h4>
@@ -34,6 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ${participantsList}
           </div>
         `;
+
 
         activitiesList.appendChild(activityCard);
 
@@ -70,6 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
         messageDiv.textContent = result.message;
         messageDiv.className = "success";
         signupForm.reset();
+        fetchActivities(); // Atualiza a lista após registro
       } else {
         messageDiv.textContent = result.detail || "An error occurred";
         messageDiv.className = "error";
@@ -89,6 +98,40 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Initialize app
+
+  // Evento para remover participante
+  document.addEventListener("click", async (event) => {
+    if (event.target.classList.contains("delete-participant")) {
+      const activity = event.target.getAttribute("data-activity");
+      const email = event.target.getAttribute("data-email");
+      if (confirm(`Remover ${email} de ${activity}?`)) {
+        try {
+          const response = await fetch(`/activities/${encodeURIComponent(activity)}/unregister?email=${encodeURIComponent(email)}`, {
+            method: "DELETE"
+          });
+          const result = await response.json();
+          if (response.ok) {
+            messageDiv.textContent = result.message;
+            messageDiv.className = "success";
+            messageDiv.classList.remove("hidden");
+            fetchActivities();
+          } else {
+            messageDiv.textContent = result.detail || "Erro ao remover participante.";
+            messageDiv.className = "error";
+            messageDiv.classList.remove("hidden");
+          }
+          setTimeout(() => {
+            messageDiv.classList.add("hidden");
+          }, 5000);
+        } catch (error) {
+          messageDiv.textContent = "Falha ao remover participante.";
+          messageDiv.className = "error";
+          messageDiv.classList.remove("hidden");
+        }
+      }
+    }
+  });
+
+  // Inicializar app
   fetchActivities();
 });
